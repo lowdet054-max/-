@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="محاكاة تفاعلية لنظرية السديم لبيير سيمون لابلاس لتكوين النظام الشمسي">
+    <meta name="author" content="Gemini AI">
+    <title>مشروع لابلاس: المحاكاة الكونية الشاملة - الإصدار الألترا</title>
+    
+    <!-- 
+        =======================================================================
+        EXTERNAL RESOURCES & FONTS
+        =======================================================================
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;600;700;900&family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <!-- 
+        =======================================================================
+        CASCADING STYLE SHEETS (CSS)
+        =======================================================================
+        Advanced styling for cinematic UI, animations, and responsive layout.
+    -->
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --color-primary: #00f7ff;
+            --color-secondary: #ffaa00;
+            --color-danger: #ff3333;
+            --color-bg-dark: #000000;
+            --color-glass: rgba(0, 15, 30, 0.85);
+            --color-glass-border: rgba(0, 247, 255, 0.3);
+            
+            --font-main: 'Cairo', sans-serif;
+            --font-tech: 'Rajdhani', sans-serif;
+            --font-header: 'Orbitron', sans-serif;
+            
+            --transition-speed-fast: 0.3s;
+            --transition-speed-slow: 1.0s;
+            --z-index-canvas: 1;
+            --z-index-ui: 100;
+            --z-index-overlay: 200;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--color-bg-dark);
+            font-family: var(--font-main);
+            color: var(--color-primary);
+            user-select: none; /* Prevent text selection during interaction */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- LAYOUT CONTAINERS --- */
+        #app-root {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: var(--z-index-canvas);
+            background: radial-gradient(circle at center, #050510 0%, #000000 100%);
+        }
+
+        /* --- CINEMATIC BARS --- */
+        .cinema-bar {
+            position: absolute;
+            left: 0; width: 100%; height: 0;
+            background: #000;
+            z-index: 150;
+            transition: height 1.5s cubic-bezier(0.77, 0, 0.175, 1);
+            pointer-events: none;
+        }
+        .bar-top { top: 0; border-bottom: 1px solid #111; }
+        .bar-bottom { bottom: 0; border-top: 1px solid #111; }
+        
+        /* UPDATED: Height set to 0px to make full screen */
+        body.cinematic-mode .cinema-bar { height: 0px; }
+
+        /* --- START SCREEN OVERLAY --- */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #120824 0%, #000000 90%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: var(--z-index-overlay);
+            transition: opacity 1.2s ease-in-out, transform 1.2s ease-in-out;
+            padding: 20px;
+        }
+
+        .title-group {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .main-title {
+            font-family: var(--font-header);
+            font-size: 5rem;
+            font-weight: 900;
+            background: linear-gradient(180deg, #ffffff, var(--color-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 50px rgba(0, 247, 255, 0.4);
+            letter-spacing: -2px;
+            margin-bottom: 10px;
+        }
+
+        .sub-title {
+            font-family: var(--font-tech);
+            font-size: 1.5rem;
+            color: var(--color-secondary);
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        /* --- MENU CARDS --- */
+        .cards-container {
+            display: flex;
+            gap: 30px;
+            perspective: 1500px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .theory-card {
+            width: 280px;
+            height: 380px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            backdrop-filter: blur(15px);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .theory-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(0, 247, 255, 0.05) 100%);
+            z-index: -1;
+        }
+
+        .theory-card:hover {
+            transform: translateY(-20px) rotateX(5deg);
+            border-color: var(--color-primary);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 247, 255, 0.2);
+            background: rgba(0, 247, 255, 0.08);
+        }
+
+        .theory-card.disabled {
+            opacity: 0.5;
+            filter: grayscale(1);
+            cursor: not-allowed;
+        }
+
+        .theory-card.disabled:hover {
+            transform: none;
+            box-shadow: none;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .card-icon {
+            font-size: 4.5rem;
+            margin-bottom: 25px;
+            filter: drop-shadow(0 0 15px rgba(255,255,255,0.3));
+            transition: transform 0.3s;
+        }
+
+        .theory-card:hover .card-icon {
+            transform: scale(1.1);
+        }
+
+        .card-title {
+            font-size: 1.6rem;
+            color: #fff;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .card-desc {
+            font-size: 0.9rem;
+            color: #aaa;
+            font-family: var(--font-tech);
+            line-height: 1.4;
+        }
+
+        /* --- LOADING INDICATOR --- */
+        #loader-container {
+            margin-top: 50px;
+            text-align: center;
+            opacity: 1;
+            transition: opacity 0.5s;
+        }
+
+        .loading-text {
+            color: var(--color-primary);
+            font-family: var(--font-tech);
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .loading-bar-bg {
+            width: 200px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            margin: 10px auto;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            background: var(--color-primary);
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 10px var(--color-primary);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* --- UI OVERLAY (HUD) --- */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: var(--z-index-ui);
+            pointer-events: none; /* Let clicks pass through except on interactive elements */
+            display: none; /* Hidden initially */
+        }
+
+        /* TOP LEFT STATS */
+        #hud-stats {
+            position: absolute;
+            top: 40px; left: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-left: 15px;
+            border-left: 3px solid var(--color-primary);
+            background: linear-gradient(90deg, rgba(0,0,0,0.5), transparent);
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            pointer-events: auto;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-label {
+            font-family: var(--font-tech);
+            color: #888;
+            font-size: 0.9rem;
+            width: 80px;
+        }
+
+        .stat-value {
+            font-family: var(--font-header);
+            color: var(--color-primary);
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-shadow: 0 0 5px var(--color-primary);
+        }
+
+        /* BOTTOM RIGHT CONTROLS */
+        #control-panel {
+            position: absolute;
+            bottom: 50px; /* Moved down since bars are removed */
+            right: 50px;
+            width: 450px;
+            background: var(--color-glass);
+            border: 1px solid var(--color-glass-border);
+            border-radius: 10px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            pointer-events: auto;
+            transform-origin: bottom right;
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 15px 20px;
+            background: rgba(0, 247, 255, 0.1);
+            border-bottom: 1px solid rgba(0, 247, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: grab;
+        }
+
+        .panel-title {
+            font-family: var(--font-tech);
+            color: var(--color-primary);
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .panel-minimize {
+            cursor: pointer;
+            color: var(--color-primary);
+            font-weight: bold;
+            padding: 5px;
+        }
+
+        .panel-content {
+            padding: 25px;
+            transition: opacity 0.3s;
+        }
+
+        .step-title {
+            font-family: var(--font-header);
+            color: var(--color-secondary);
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 170, 0, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .step-description {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #e0e0e0;
+            margin-bottom: 25px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-left: 10px;
+        }
+
+        /* Scrollbar styling */
+        .step-description::-webkit-scrollbar { width: 6px; }
+        .step-description::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        .step-description::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 3px; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-ui {
+            flex: 1;
+            background: rgba(0, 247, 255, 0.05);
+            border: 1px solid var(--color-primary);
+            color: var(--color-primary);
+            padding: 12px;
+            font-family: var(--font-main);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-ui::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 247, 255, 0.3), transparent);
+            transition: 0.5s;
+        }
+
+        .btn-ui:hover {
+            background: var(--color-primary);
+            color: #000;
+            box-shadow: 0 0 15px var(--color-primary);
+        }
+
+        .btn-ui:hover::before { left: 100%; }
+
+        .btn-ui:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            border-color: #555;
+            color: #555;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* --- ANIMATIONS & UTILS --- */
+        .fade-out { opacity: 0 !important; pointer-events: none; }
+        .visible { opacity: 1 !important; transform: translateY(0) !important; }
+        
+        /* Debug / Version info */
+        #version-tag {
+            position: absolute;
+            bottom: 10px; left: 20px;
+            font-family: var(--font-tech);
+            color: #444;
+            font-size: 0.8rem;
+            z-index: 200;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-root">
+        <!-- Cinematic Bars (Now Full Screen) -->
+        <div class="cinema-bar bar-top"></div>
+        <div class="cinema-bar bar-bottom"></div>
+
+        <!-- Version Tag -->
+        <div id="version-tag">LAPLACE ENGINE V3.1.0 | BUILD فادي مينا هوبا لاا لاا</div>
+
+        <!-- Start Screen -->
+        <div id="start-screen">
+            <div class="title-group">
+                <h1 class="main-title">نشأة الأرض</h1>
+                <div class="sub-title">COSMOGENESIS SIMULATION</div>
+            </div>
+
+            <div class="cards-container">
+                <!-- Laplace Card -->
+                <div class="theory-card" id="card-laplace" onclick="app.startSimulation('LAPLACE')">
+                    <div class="card-icon">🌀</div>
+                    <div class="card-title">نظرية لابلاس</div>
+                    <div class="card-desc">
+                        النظرية السديمية (1796)<br>
+                        تكون النظام الشمسي من سديم غازي دوار.
+                    </div>
+                </div>
+
+                <!-- Chamberlin Card (Disabled) -->
+                <div class="theory-card disabled">
+                    <div class="card-icon">☄️</div>
+                    <div class="card-title">تشمبرلين ومولتن</div>
+                    <div class="card-desc">
+                        نظرية النجم العابر (1905)<br>
+                       علي طريقه دكتور محمد راشد
+                    </div>
+                </div>
+
+                <!-- Modern Theory Card (Disabled) -->
+                <div class="theory-card disabled">
+                    <div class="card-icon">🌌</div>
+                    <div class="card-title">تركيب الارض</div>
+                    <div class="card-desc">
+                       طبقات الارض والعناصر<br>
+                       علي طريقه دكتور عيد الستار حمدي
+                    </div>
+                </div>
+            </div>
+
+            <div id="loader-container">
+                <div class="loading-text" id="loading-text">جاري تهيئة النظام...</div>
+                <div class="loading-bar-bg">
+                    <div class="loading-bar-fill" id="progress-bar"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WebGL Canvas -->
+        <div id="canvas-container"></div>
+
+        <!-- In-Simulation UI -->
+        <div id="ui-layer">
+            
+            <!-- Heads Up Display (HUD) -->
+            <div id="hud-stats">
+                <div class="stat-row">
+                    <span class="stat-label">TIME</span>
+                    <span class="stat-value" id="val-time">--</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">TEMP</span>
+                    <span class="stat-value" id="val-temp">--</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">STATUS</span>
+                    <span class="stat-value" id="val-status">--</span>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div id="control-panel">
+                <div class="panel-header" id="drag-handle">
+                    <span class="panel-title">:: تكوين الارض ::</span>
+                    <span class="panel-minimize" id="btn-toggle-panel">_</span>
+                </div>
+                <div class="panel-content" id="panel-body">
+                    <div class="step-title" id="step-title">Loading...</div>
+                    <div class="step-description" id="step-desc">
+                        Initializing simulation parameters...
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-ui" id="btn-prev">السابق</button>
+                        <button class="btn-ui" id="btn-audio">🔊 نطق</button>
+                        <button class="btn-ui" id="btn-next">التالي</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 
+        =======================================================================
+        SHADERS (GLSL)
+        =======================================================================
+        Detailed vertex and fragment shaders for realistic rendering.
+    -->
+
+    <!-- 1. Starfield & Nebula Background Shader -->
+    <script id="sky-vs" type="x-shader/x-vertex">
+        /**
+         * Vertex Shader for Skybox
+         * Calculates world position for gradient mapping.
+         */
+        varying vec3 vWorldPosition;
+        void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    </script>
+    <script id="sky-fs" type="x-shader/x-fragment">
+        /**
+         * Fragment Shader for Skybox
+         * Generates procedural stars and nebula clouds using noise.
+         */
+        uniform vec3 topColor;
+        uniform vec3 bottomColor;
+        uniform float offset;
+        uniform float exponent;
+        uniform float time;
+        varying vec3 vWorldPosition;
+
+        // Pseudo-random function
+        float rand(vec2 co) {
+            return fract(sin(dot(co.xy ,vec2(12.9898,78.233))) * 43758.5453);
+        }
+
+        // Noise function
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = rand(i);
+            float b = rand(i + vec2(1.0, 0.0));
+            float c = rand(i + vec2(0.0, 1.0));
+            float d = rand(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        void main() {
+            float h = normalize(vWorldPosition + offset).y;
+            // Base Gradient
+            vec3 color = mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0));
+            
+            // Procedural Stars
+            float starThreshold = 0.995;
+            float starVal = rand(gl_FragCoord.xy * 0.0015);
+            if (starVal > starThreshold) {
+                float intensity = (starVal - starThreshold) / (1.0 - starThreshold);
+                color += vec3(intensity * 1.5); // Bright stars
+            }
+
+            // Subtle Nebula Clouds
+            float n = noise(vWorldPosition.xy * 0.005 + time * 0.01);
+            color += vec3(0.1, 0.0, 0.2) * n * 0.5; // Deep purple tint
+
+            gl_FragColor = vec4(color, 1.0);
+        }
+    </script>
+
+    <!-- 2. Advanced Planet Shader (Lava/Crust/Water Morphing) -->
+    <script id="planet-vs" type="x-shader/x-vertex">
+        /**
+         * Vertex Shader for Planets
+         * Handles displacement mapping for mountains/crust formation.
+         */
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+        varying float vNoise;
+        
+        uniform float time;
+        uniform float displacementScale;
+        uniform float roughness;
+
+        // Ashima Simplex Noise 3D
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+        vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+        float snoise(vec3 v) { 
+            const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+            const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+            vec3 i  = floor(v + dot(v, C.yyy));
+            vec3 x0 = v - i + dot(i, C.xxx);
+            vec3 g = step(x0.yzx, x0.xyz);
+            vec3 l = 1.0 - g;
+            vec3 i1 = min(g.xyz, l.zxy);
+            vec3 i2 = max(g.xyz, l.zxy);
+            vec3 x1 = x0 - i1 + C.xxx;
+            vec3 x2 = x0 - i2 + C.yyy;
+            vec3 x3 = x0 - D.yyy;
+            i = mod289(i);
+            vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0 )) + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+            float n_ = 0.142857142857;
+            vec3 ns = n_ * D.wyz - D.xzx;
+            vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+            vec4 x_ = floor(j * ns.z);
+            vec4 y_ = floor(j - 7.0 * x_ );
+            vec4 x = x_ *ns.x + ns.yyyy;
+            vec4 y = y_ *ns.x + ns.yyyy;
+            vec4 h = 1.0 - abs(x) - abs(y);
+            vec4 b0 = vec4(x.xy, y.xy);
+            vec4 b1 = vec4(x.zw, y.zw);
+            vec4 s0 = floor(b0)*2.0 + 1.0;
+            vec4 s1 = floor(b1)*2.0 + 1.0;
+            vec4 sh = -step(h, vec4(0.0));
+            vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+            vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+            vec3 p0 = vec3(a0.xy,h.x);
+            vec3 p1 = vec3(a0.zw,h.y);
+            vec3 p2 = vec3(a1.xy,h.z);
+            vec3 p3 = vec3(a1.zw,h.w);
+            vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+            p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+            vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+            m = m * m;
+            return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+        }
+
+        void main() {
+            vUv = uv;
+            vNormal = normalize(normalMatrix * normal);
+            vPosition = position;
+            
+            // Calculate detailed noise for terrain
+            float n = snoise(position * roughness + vec3(time * 0.05));
+            vNoise = n;
+            
+            // Apply displacement along normal
+            vec3 newPos = position + normal * n * displacementScale;
+            
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(newPos, 1.0);
+        }
+    </script>
+    <script id="planet-fs" type="x-shader/x-fragment">
+        /**
+         * Fragment Shader for Planets
+         * Blends between Magma, Rock, and Water based on a 'morphFactor'.
+         */
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vPosition;
+        varying float vNoise;
+        
+        uniform float time;
+        uniform vec3 colorDeep;
+        uniform vec3 colorMid;
+        uniform vec3 colorHigh;
+        uniform float morphFactor; // 0.0 (Magma) -> 1.0 (Life)
+        uniform float atmosphereDensity;
+
+        void main() {
+            // 1. Calculate lighting
+            vec3 lightDir = normalize(vec3(1.0, 0.5, 1.0));
+            float diff = max(dot(vNormal, lightDir), 0.0);
+            float rim = 1.0 - max(dot(vNormal, vec3(0, 0, 1)), 0.0);
+            rim = pow(rim, 3.0);
+
+            // 2. Base Textures (Procedural)
+            // Magma Flow
+            float lavaNoise = sin(vPosition.x * 3.0 + time) * cos(vPosition.y * 3.0 + time * 0.8);
+            vec3 magma = mix(vec3(0.5, 0.0, 0.0), vec3(1.0, 0.6, 0.0), lavaNoise * 0.5 + 0.5 + vNoise * 0.2);
+            
+            // Rock/Crust
+            vec3 rock = mix(vec3(0.05), vec3(0.2), vNoise * 0.5 + 0.5);
+            
+            // Water/Land
+            float landMask = step(0.1, vNoise); // Threshold for land
+            vec3 water = mix(vec3(0.0, 0.1, 0.4), vec3(0.0, 0.3, 0.7), vNoise * 0.5 + 0.5);
+            vec3 land = mix(vec3(0.1, 0.3, 0.1), vec3(0.05, 0.2, 0.05), vNoise);
+            vec3 life = mix(water, land, landMask);
+
+            // 3. Mixing logic based on Morph Factor
+            vec3 finalColor;
+            
+            if (morphFactor < 0.5) {
+                // Transition: Magma -> Rock
+                // We use a threshold to simulate cooling crust patches
+                float t = morphFactor * 2.0; // 0 to 1
+                float coolingMask = step(1.0 - t, vNoise * 0.5 + 0.5);
+                
+                // Add glowing cracks
+                float crack = smoothstep(0.0, 0.05, abs((vNoise*0.5+0.5) - (1.0-t))) * (1.0 - coolingMask);
+                vec3 glow = vec3(1.0, 0.5, 0.0) * crack * 2.0;
+                
+                finalColor = mix(magma, rock, coolingMask) + glow;
+            } else {
+                // Transition: Rock -> Life/Water
+                float t = (morphFactor - 0.5) * 2.0; // 0 to 1
+                finalColor = mix(rock, life, t);
+            }
+
+            // 4. Atmosphere
+            vec3 atmosColor = vec3(0.2, 0.6, 1.0) * rim * atmosphereDensity;
+            
+            // 5. Final Composition
+            gl_FragColor = vec4(finalColor * (diff + 0.2) + atmosColor, 1.0);
+        }
+    </script>
+
+    <!-- 
+        =======================================================================
+        LIBRARIES (THREE.JS ECOSYSTEM)
+        =======================================================================
+    -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+    <!-- Post Processing -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+    <!-- 
+        =======================================================================
+        APPLICATION LOGIC (JAVASCRIPT)
+        =======================================================================
+    -->
+    <script>
+        /**
+         * GLOBAL CONFIGURATION
+         * Centralized settings for easy tuning.
+         */
+        const CONFIG = {
+            scene: {
+                fov: 60,
+                near: 0.1,
+                far: 10000,
+                bgColor: 0x000000
+            },
+            bloom: {
+                strength: 1.5,
+                radius: 0.5,
+                threshold: 0.1
+            },
+            colors: {
+                nebula1: new THREE.Color(0x00ffff),
+                nebula2: new THREE.Color(0xff00ff),
+                sun: new THREE.Color(0xffaa00)
+            },
+            debug: false
+        };
+
+        /**
+         * TEXT CONTENT (LOCALIZATION)
+         * All text strings are stored here.
+         */
+        const STRINGS = {
+            loading: "جاري تحميل المكونات...",
+            ready: "النظام جاهز",
+            steps: [
+                {
+                    title: "1. السديم الأولي (The Nebula)",
+                    desc: "في البداية، منذ حوالي 4.6 مليار سنة، كان النظام الشمسي عبارة عن سحابة جزيئية عملاقة من الغاز والغبار الكوني (سديم). كانت هذه السحابة باردة جداً وتدور ببطء في الفضاء.",
+                    time: "4.6 BYA", temp: "10 K", state: "GAS CLOUD"
+                },
+                {
+                    title: "2. انهيار الجاذبية",
+                    desc: "حدث اضطراب (بسبب قوه جاذبيتها العالية) أدى إلى انهيار السديم تحت تأثير جاذبيته الذاتية. بدأت المواد تتجمع في المركز.",
+                    time: "4.58 BYA", temp: "50 K", state: "COLLAPSING"
+                },
+                {
+                    title: "3. حفظ الزخم الزاوي",
+                    desc: "مع انكماش السديم، زادت سرعة دورانه للحفاظ على الزخم الزاوي . تحول الشكل الكروي إلى قرص مفلطح.",
+                    time: "4.57 BYA", temp: "500 K", state: "SPINNING"
+                },
+                {
+                    title: "4. القرص الكوكبي الأولي",
+                    desc: "تسطح السديم تماماً ليصبح قرصاً دواراً. تجمعت معظم الكتلة (99.8%) في المركز لتشكل الشمس الأولية، بينما بقيت المواد الأخرى في الأطراف.",
+                    time: "4.56 BYA", temp: "1500 K", state: "FLATTENED"
+                },
+                {
+                    title: "5. ولادة الشمس",
+                    desc: "ارتفعت درجة الحرارة والضغط في المركز بشكل هائل حتى بدأ الاندماج النووي، وولدت شمسنا، مطلقة الي ان اطاحت طاقه الرياح شمسيه و الايونات التي تنبعث من شمس بي سديم خلال بليون سنه الاولي.",
+                    time: "4.55 BYA", temp: "5700 K", state: "SUN IGNITION"
+                },
+                {
+                    title: "6. تشكل الكواكب (The Planets)",
+                    desc: "في القرص المحيط، تجمعت الحبيبات الغبارية لتشكل كواكب المجموعة الشمسية في مدارات ثابتة، بينما اختفى الغبار المتطاير تدريجياً.",
+                    time: "4.5 BYA", temp: "1000 K", state: "ACCRETION"
+                },
+                {
+                    title: "7. الأرض المنصهرة (Magma Ocean)",
+                    desc: "تشكلت الأرض الأولية ككرة ملتهبة من الصهارة نتيجة التصادمات العنيفة والحرارة الإشعاعية. لم يكن هناك سطح صلب.",
+                    time: "4.4 BYA", temp: "2000 K", state: "MOLTEN"
+                },
+                {
+                    title: "8. تبريد القشرة (The Crust)",
+                    desc: "مع تراجع وتيرة التصادمات،خلال البليون السنه الثانيه بدأت الأرض تبرد. تكونت قشرة رقيقة من البازلت الأسود فوق الوشاح المنصهر مكونه الكتل القارية علي الالواح المتحركة.",
+                    time: "4.0 BYA", temp: "800 K", state: "COOLING"
+                },
+                {
+                    title: "9. الغلاف الجوي والغلاف المائي",
+                    desc: "أطلقت البراكين غازات مكونه الغلاف الجوي الدائم. تكثف بخار الماء وهطلت أمطار طوفانية شكلت الغلاف المائي.",
+                    time: "3.8 BYA", temp: "300 K", state: "HABITABLE"
+                }
+            ]
+        };
+
+        /**
+         * CLASS: AUDIO MANAGER
+         */
+        class AudioManager {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.initialized = false;
+            }
+
+            init() {
+                if(this.initialized) return;
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.25;
+                this.masterGain.connect(this.ctx.destination);
+                this.initialized = true;
+                this.startAmbient();
+            }
+
+            startAmbient() {
+                const osc = this.ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(50, this.ctx.currentTime);
+                const gain = this.ctx.createGain();
+                gain.gain.value = 0.1;
+                const panner = this.ctx.createStereoPanner();
+                const lfo = this.ctx.createOscillator();
+                lfo.frequency.value = 0.1; 
+                const lfoGain = this.ctx.createGain();
+                lfoGain.gain.value = 0.5;
+                lfo.connect(lfoGain);
+                lfoGain.connect(panner.pan);
+                lfo.start();
+                osc.connect(panner);
+                panner.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start();
+            }
+
+            playUI(type) {
+                if(!this.initialized) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                if(type === 'click') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(800, t);
+                    osc.frequency.exponentialRampToValueAtTime(100, t + 0.1);
+                    gain.gain.setValueAtTime(0.1, t);
+                    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+                    osc.start(t);
+                    osc.stop(t + 0.1);
+                }
+            }
+        }
+
+        /**
+         * CLASS: NARRATOR
+         */
+        class Narrator {
+            constructor() {
+                this.synth = window.speechSynthesis;
+                this.voice = null;
+            }
+            loadVoices() {
+                const voices = this.synth.getVoices();
+                this.voice = voices.find(v => v.lang.includes('ar')) || null;
+            }
+            speak(text) {
+                if (this.synth.speaking) this.synth.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ar-SA';
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                if (this.voice) utterance.voice = this.voice;
+                this.synth.speak(utterance);
+            }
+        }
+
+        /**
+         * CLASS: SCENE MANAGER
+         */
+        class SceneManager {
+            constructor(containerId) {
+                this.container = document.getElementById(containerId);
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(CONFIG.scene.fov, window.innerWidth/window.innerHeight, CONFIG.scene.near, CONFIG.scene.far);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                this.composer = null;
+                this.controls = null;
+                this.objects = {};
+                this.init();
+            }
+
+            init() {
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.0;
+                this.container.appendChild(this.renderer.domElement);
+                this.camera.position.set(0, 100, 200);
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.05;
+                this.controls.maxDistance = 1000;
+                const renderPass = new THREE.RenderPass(this.scene, this.camera);
+                const bloomPass = new THREE.UnrealBloomPass(
+                    new THREE.Vector2(window.innerWidth, window.innerHeight),
+                    CONFIG.bloom.strength, CONFIG.bloom.radius, CONFIG.bloom.threshold
+                );
+                this.composer = new THREE.EffectComposer(this.renderer);
+                this.composer.addPass(renderPass);
+                this.composer.addPass(bloomPass);
+                const ambient = new THREE.AmbientLight(0x404040);
+                this.scene.add(ambient);
+                const sunLight = new THREE.PointLight(0xffffff, 2, 2000);
+                this.scene.add(sunLight);
+                window.addEventListener('resize', () => this.onResize());
+            }
+
+            onResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            render() {
+                this.controls.update();
+                this.composer.render();
+            }
+        }
+
+        /**
+         * CLASS: CELESTIAL OBJECTS FACTORY
+         */
+        class ObjectFactory {
+            static createSkybox() {
+                const geo = new THREE.SphereGeometry(4000, 32, 32);
+                const mat = new THREE.ShaderMaterial({
+                    uniforms: {
+                        topColor: { value: new THREE.Color(0x000000) },
+                        bottomColor: { value: new THREE.Color(0x0b0514) },
+                        offset: { value: 33 },
+                        exponent: { value: 0.6 },
+                        time: { value: 0 }
+                    },
+                    vertexShader: document.getElementById('sky-vs').textContent,
+                    fragmentShader: document.getElementById('sky-fs').textContent,
+                    side: THREE.BackSide
+                });
+                return new THREE.Mesh(geo, mat);
+            }
+
+            static createNebula(count) {
+                const geo = new THREE.BufferGeometry();
+                const pos = new Float32Array(count * 3);
+                const col = new Float32Array(count * 3);
+                
+                const c1 = CONFIG.colors.nebula1;
+                const c2 = CONFIG.colors.nebula2;
+
+                // Data for morphing to planets
+                const initialPosData = [];
+                const targetPosData = [];
+
+                for(let i=0; i<count; i++) {
+                    const r = Math.random() * 200 + 10;
+                    const angle = r * 0.02 + Math.random() * Math.PI * 2;
+                    const spread = (Math.random() - 0.5) * (150 - r * 0.5); 
+                    
+                    const x = Math.cos(angle) * r;
+                    const y = spread;
+                    const z = Math.sin(angle) * r;
+                    
+                    pos[i*3] = x;
+                    pos[i*3+1] = y;
+                    pos[i*3+2] = z;
+
+                    // Color
+                    const mixColor = c1.clone().lerp(c2, Math.random());
+                    col[i*3] = mixColor.r;
+                    col[i*3+1] = mixColor.g;
+                    col[i*3+2] = mixColor.b;
+
+                    // Morphing Targets: Distinct Orbital Rings
+                    let targetR = r;
+                    // Quantize radius to simulate distinct planetary orbits
+                    if (r < 30) targetR = 20 + (Math.random()*5); // Mercury-ish
+                    else if (r < 50) targetR = 40 + (Math.random()*5); // Venus/Earth zone
+                    else if (r < 80) targetR = 60 + (Math.random()*8); // Mars zone
+                    else if (r < 120) targetR = 100 + (Math.random()*15); // Jupiter
+                    else targetR = r; // Outer belt
+
+                    const tx = targetR * Math.cos(angle);
+                    const ty = 0; // Flatten completely
+                    const tz = targetR * Math.sin(angle);
+
+                    initialPosData.push({x,y,z});
+                    targetPosData.push({x:tx, y:ty, z:tz});
+                }
+
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+                const mat = new THREE.PointsMaterial({
+                    size: 0.8,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.6,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                const mesh = new THREE.Points(geo, mat);
+                // Attach data for animation
+                mesh.userData = {
+                    initialPos: initialPosData,
+                    targetPos: targetPosData,
+                    count: count,
+                    accretionAlpha: 0,
+                    isAccreting: false
+                };
+
+                return mesh;
+            }
+
+            static createSun() {
+                const geo = new THREE.SphereGeometry(15, 64, 64);
+                const mat = new THREE.MeshBasicMaterial({ color: 0xffaa00 }); 
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.visible = false;
+                return mesh;
+            }
+
+            static createEarth() {
+                const geo = new THREE.SphereGeometry(8, 128, 128);
+                const mat = new THREE.ShaderMaterial({
+                    uniforms: {
+                        time: { value: 0 },
+                        displacementScale: { value: 0.5 },
+                        roughness: { value: 0.2 },
+                        morphFactor: { value: 0.0 },
+                        atmosphereDensity: { value: 0.0 },
+                        colorDeep: { value: new THREE.Color(0x330000) },
+                        colorMid: { value: new THREE.Color(0xff4400) },
+                        colorHigh: { value: new THREE.Color(0x222222) }
+                    },
+                    vertexShader: document.getElementById('planet-vs').textContent,
+                    fragmentShader: document.getElementById('planet-fs').textContent
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(80, 0, 0); 
+                mesh.visible = false;
+                return mesh;
+            }
+        }
+
+        /**
+         * CLASS: MAIN APPLICATION
+         */
+        class App {
+            constructor() {
+                this.sceneManager = new SceneManager('canvas-container');
+                this.audioManager = new AudioManager();
+                this.narrator = new Narrator();
+                
+                this.objects = {};
+                this.state = {
+                    currentStep: 0,
+                    simTime: 0,
+                    isSimulationRunning: false
+                };
+
+                this.initWorld();
+                this.bindEvents();
+                this.animate();
+            }
+
+            initWorld() {
+                const sm = this.sceneManager;
+                this.objects.sky = ObjectFactory.createSkybox();
+                sm.scene.add(this.objects.sky);
+                this.objects.nebula = ObjectFactory.createNebula(5000); 
+                sm.scene.add(this.objects.nebula);
+                this.objects.sun = ObjectFactory.createSun();
+                sm.scene.add(this.objects.sun);
+                this.objects.earth = ObjectFactory.createEarth();
+                sm.scene.add(this.objects.earth);
+                this.simulateLoading();
+            }
+
+            simulateLoading() {
+                const bar = document.getElementById('progress-bar');
+                const txt = document.getElementById('loading-text');
+                let w = 0;
+                const interval = setInterval(() => {
+                    w += Math.random() * 20;
+                    if(w > 100) w = 100;
+                    bar.style.width = w + '%';
+                    if(w === 100) {
+                        clearInterval(interval);
+                        txt.innerText = "جاهز للإطلاق تم أنشائة من (فادي مينا ابواليزيد) ";
+                        document.querySelectorAll('.theory-card').forEach(c => c.classList.remove('disabled'));
+                    }
+                }, 100);
+            }
+
+            startSimulation(mode) {
+                if(mode !== 'LAPLACE') return;
+                this.state.isSimulationRunning = true;
+                this.audioManager.init();
+                this.narrator.loadVoices();
+                const startScreen = document.getElementById('start-screen');
+                startScreen.classList.add('fade-out');
+                setTimeout(() => {
+                    startScreen.style.display = 'none';
+                    document.body.classList.add('cinematic-mode');
+                    document.getElementById('ui-layer').style.display = 'block';
+                    this.goToStep(0);
+                }, 1000);
+            }
+
+            goToStep(index) {
+                if(index < 0 || index >= STRINGS.steps.length) return;
+                this.state.currentStep = index;
+                const data = STRINGS.steps[index];
+                document.getElementById('step-title').innerText = data.title;
+                document.getElementById('step-desc').innerText = data.desc;
+                document.getElementById('val-time').innerText = data.time;
+                document.getElementById('val-temp').innerText = data.temp;
+                document.getElementById('val-status').innerText = data.state;
+                this.audioManager.playUI('click');
+                this.narrator.speak(data.desc);
+                document.getElementById('btn-prev').disabled = index === 0;
+                document.getElementById('btn-next').disabled = index === STRINGS.steps.length - 1;
+                this.applyStepLogic(index);
+            }
+
+            applyStepLogic(index) {
+                const { camera, controls } = this.sceneManager;
+                const { nebula, sun, earth } = this.objects;
+
+                // 1. Nebula
+                if(index === 0) {
+                    this.tweenCamera(0, 150, 250);
+                }
+                // 2. Collapse
+                else if(index === 1) {
+                    this.tweenCamera(50, 100, 150);
+                }
+                // 3. Spin
+                else if(index === 2) {
+                    // Logic handled in animation
+                }
+                // 4. Flatten
+                else if(index === 3) {
+                    new TWEEN.Tween(nebula.scale).to({ y: 0.1 }, 3000).easing(TWEEN.Easing.Quadratic.Out).start();
+                    this.tweenCamera(0, 200, 50); 
+                }
+                // 5. Sun Born
+                else if(index === 4) {
+                    sun.visible = true;
+                    sun.scale.set(0.1, 0.1, 0.1);
+                    new TWEEN.Tween(sun.scale).to({ x:1, y:1, z:1 }, 2000).start();
+                    this.tweenCamera(30, 20, 50);
+                }
+                // 6. Accretion (Planets Forming)
+                else if(index === 5) {
+                    sun.visible = true;
+                    // Trigger the Morphing
+                    nebula.userData.isAccreting = true; 
+                    this.tweenCamera(0, 150, 50);
+                }
+                // 7. Molten Earth
+                else if(index === 6) {
+                    sun.visible = true;
+                    earth.visible = true;
+                    earth.material.uniforms.morphFactor.value = 0.0;
+                    earth.material.uniforms.atmosphereDensity.value = 0.0;
+                    this.tweenCamera(100, 20, 20, earth.position);
+                }
+                // 8. Cooling
+                else if(index === 7) {
+                    sun.visible = true;
+                    earth.visible = true;
+                    new TWEEN.Tween(earth.material.uniforms.morphFactor).to({ value: 0.4 }, 4000).start();
+                    this.tweenCamera(90, 10, 10, earth.position);
+                }
+                // 9. Life
+                else if(index === 8) {
+                    sun.visible = true;
+                    earth.visible = true;
+                    new TWEEN.Tween(earth.material.uniforms.morphFactor).to({ value: 1.0 }, 4000).start();
+                    new TWEEN.Tween(earth.material.uniforms.atmosphereDensity).to({ value: 1.0 }, 4000).start();
+                    this.tweenCamera(95, 5, 5, earth.position);
+                }
+            }
+
+            tweenCamera(x, y, z, target = new THREE.Vector3(0,0,0)) {
+                new TWEEN.Tween(this.sceneManager.camera.position)
+                    .to({ x, y, z }, 2500)
+                    .easing(TWEEN.Easing.Cubic.InOut)
+                    .start();
+                
+                new TWEEN.Tween(this.sceneManager.controls.target)
+                    .to({ x: target.x, y: target.y, z: target.z }, 2500)
+                    .easing(TWEEN.Easing.Cubic.InOut)
+                    .start();
+            }
+
+            bindEvents() {
+                document.getElementById('btn-next').addEventListener('click', () => this.goToStep(this.state.currentStep + 1));
+                document.getElementById('btn-prev').addEventListener('click', () => this.goToStep(this.state.currentStep - 1));
+                document.getElementById('btn-audio').addEventListener('click', () => this.narrator.speak(STRINGS.steps[this.state.currentStep].desc));
+                const panel = document.getElementById('control-panel');
+                const body = document.getElementById('panel-body');
+                document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+                    body.style.display = (body.style.display === 'none') ? 'block' : 'none';
+                });
+                const handle = document.getElementById('drag-handle');
+                let isDragging = false, offset = {x:0, y:0};
+                handle.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    offset.x = e.clientX - panel.offsetLeft;
+                    offset.y = e.clientY - panel.offsetTop;
+                });
+                document.addEventListener('mousemove', (e) => {
+                    if(!isDragging) return;
+                    panel.style.left = (e.clientX - offset.x) + 'px';
+                    panel.style.top = (e.clientY - offset.y) + 'px';
+                    panel.style.right = 'auto'; panel.style.bottom = 'auto';
+                });
+                document.addEventListener('mouseup', () => isDragging = false);
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                this.state.simTime += 0.01;
+                TWEEN.update();
+
+                // Shader Updates
+                if(this.objects.sky) this.objects.sky.material.uniforms.time.value = this.state.simTime;
+                
+                if(this.objects.earth && this.objects.earth.visible) {
+                    this.objects.earth.material.uniforms.time.value = this.state.simTime;
+                    this.objects.earth.rotation.y += 0.005;
+                    const angle = this.state.simTime * 0.1;
+                    this.objects.earth.position.x = 80 * Math.cos(angle);
+                    this.objects.earth.position.z = 80 * Math.sin(angle);
+                    if(this.state.currentStep >= 6) {
+                        this.sceneManager.controls.target.copy(this.objects.earth.position);
+                    }
+                }
+
+                // Nebula Logic
+                if(this.objects.nebula) {
+                    let speed = 0.02;
+                    if(this.state.currentStep === 2) speed = 0.1;
+                    if(this.state.currentStep >= 3) speed = 0.15;
+                    this.objects.nebula.rotation.y += speed;
+
+                    // Handle Accretion (Morphing to Planets)
+                    const nd = this.objects.nebula.userData;
+                    if(nd.isAccreting && nd.accretionAlpha < 1.0) {
+                        nd.accretionAlpha += 0.005;
+                        const positions = this.objects.nebula.geometry.attributes.position.array;
+                        const count = nd.count;
+                        const initial = nd.initialPos;
+                        const target = nd.targetPos;
+                        const a = nd.accretionAlpha;
+
+                        for(let i=0; i<count; i++) {
+                            // Lerp logic
+                            const x = initial[i].x * (1-a) + target[i].x * a;
+                            const y = initial[i].y * (1-a) + target[i].y * a; // Flatten
+                            const z = initial[i].z * (1-a) + target[i].z * a;
+                            
+                            positions[i*3] = x;
+                            positions[i*3+1] = y;
+                            positions[i*3+2] = z;
+                        }
+                        this.objects.nebula.geometry.attributes.position.needsUpdate = true;
+                    }
+                }
+
+                this.sceneManager.render();
+            }
+        }
+
+        const app = new App();
+        window.app = app;
+
+    </script>
+</body>
+</html>
